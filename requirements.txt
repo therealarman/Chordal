@@ -1,0 +1,14 @@
+flask>=3.0
+pretty_midi>=0.2.10
+music21>=9.1
+# Live audio tab: basic-pitch pulls in its own inference backend (tensorflow on
+# Windows/Python>=3.11, coreml on macOS, tflite on Linux) - don't add onnxruntime
+# yourself here. It isn't used on this platform, and a bad onnxruntime build can
+# crash the process on import (access violation) before basic-pitch even starts.
+basic-pitch>=0.4
+sounddevice
+scipy
+# Lets the live tab listen to computer audio (WASAPI loopback) instead of just
+# a mic - sounddevice's bundled PortAudio has no loopback support, so this is
+# a separate, small, well-maintained library just for that path.
+soundcard

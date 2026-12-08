@@ -10,25 +10,30 @@
   :root {
     --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --border: #e2e1dc;
     --accent: #3b6fd6; --accent-soft: #e3ebfb; --ink: #1d1d1b; --white-key: #ffffff; --black-key: #2a2a28;
+    --roll-bg: #fbfbfa; --roll-black: #f0efeb; --roll-c: #cfcdc6; --roll-grid: #ebeae5; --warn: #b26b00;
     --music: "Noto Music", "Segoe UI Symbol", "Apple Symbols", "Bravura", serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #161615; --panel: #1f1f1e; --text: #ececea; --muted: #9a9a95; --border: #33332f;
       --accent: #7aa2f7; --accent-soft: #263452; --ink: #ececea; --white-key: #e9e9e6; --black-key: #111110;
+      --roll-bg: #1a1a19; --roll-black: #151514; --roll-c: #3d3d39; --roll-grid: #262624; --warn: #e0a040;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
   main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
-  h1 { font-size: 22px; font-weight: 600; margin: 0 0 16px; display: flex; align-items: center; gap: 16px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 .settings { margin-left: auto; font-size: 13px; font-weight: 400; display: flex; align-items: center; gap: 8px; }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
 
   .tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; font-size: 14px; font-weight: 400; }
   .tabs button { border: 0; border-radius: 0; padding: 7px 14px; background: transparent; }
   .tabs button.on { background: var(--accent); color: #fff; }
 
-  button, select { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
+  button, select, input[type=number] { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
+  input[type=number] { width: 64px; padding: 7px 8px; cursor: text; }
+  h1 select { padding: 5px 8px; font-size: 13px; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 84px; }
   button:disabled { opacity: .45; cursor: default; }
   button.busy { opacity: 1; cursor: progress; display: inline-flex; align-items: center; gap: 8px; }
@@ -36,15 +41,25 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .muted { color: var(--muted); font-size: 13px; }
-  #error { color: #d64545; font-size: 14px; min-height: 1em; margin-top: 8px; }
+  .warn { color: var(--warn); font-size: 13px; }
+  #error { color: #d64545; font-size: 14px; min-height: 1em; margin-top: 8px; white-space: pre-wrap; }
 
   #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); cursor: pointer; margin-bottom: 12px; }
   #drop.over { border-color: var(--accent); }
   #seek { flex: 1; min-width: 200px; }
   #time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+  .progress { flex: 1; min-width: 160px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 
   .meter { width: 140px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
   .meter div { height: 100%; width: 0; background: #2f9e6e; transition: width .1s; }
+
+  #roll { width: 100%; height: 320px; display: block; border-radius: 8px; touch-action: none; }
+  .roll-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  #legend { display: flex; gap: 6px; flex-wrap: wrap; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; user-select: none; }
+  .legend-item i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .legend-item.off { opacity: .4; text-decoration: line-through; }
 
   .display { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: center; }
   @media (max-width: 760px) { .display { grid-template-columns: 1fr; } }
@@ -67,11 +82,20 @@
 <main>
   <h1>Chord Viewer
     <span class="tabs"><button id="tabMidi" class="on">Upload</button><button id="tabLive">Live</button></span>
+    <span class="settings">
+      <label for="modelSize" class="muted">Transcription model</label>
+      <select id="modelSize"><option value="small">small</option><option value="medium">medium</option><option value="large">large</option></select>
+      <span class="muted" id="deviceInfo"></span>
+    </span>
   </h1>
 
   <div class="panel" id="midiPanel">
     <div id="drop"><strong>Drop a MIDI or audio file here</strong> or click to choose one
       <input id="file" type="file" accept=".mid,.midi,.wav,.wave,.flac,.ogg,.mp3,.m4a,.aac" hidden></div>
+    <div class="controls" id="progressRow" style="margin-bottom:10px" hidden>
+      <div class="progress"><div id="progressBar"></div></div>
+      <span class="muted" id="progressText"></span>
+    </div>
     <div class="controls">
       <button id="play" class="primary" disabled>Play</button>
       <button id="stop" disabled>Stop</button>
@@ -96,22 +120,44 @@
       <span class="tabs"><button id="srcAudio" class="on">Audio</button><button id="srcMidi">MIDI controller</button></span>
     </div>
 
-    <div class="controls" id="audioControls" style="margin-top:10px">
-      <select id="device"><option value="">Default input</option></select>
-      <button id="listen" class="primary">Start recording</button>
-      <div class="meter" title="Input level"><div id="level"></div></div>
-      <span class="muted" id="liveStatus">Not listening.</span>
+    <div id="audioControls">
+      <div class="controls" style="margin-top:10px">
+        <select id="device"><option value="">Default input</option></select>
+        <label class="muted" for="delay">Delay</label>
+        <input id="delay" type="number" min="3" max="60" step="1" value="8"><span class="muted">s</span>
+        <button id="listen" class="primary">Start recording</button>
+        <button id="cancelListen" hidden>Discard</button>
+        <div class="meter" title="Input level"><div id="level"></div></div>
+        <span class="muted" id="liveStatus">Not listening.</span>
+      </div>
+      <div class="muted" id="rtfInfo" style="margin-top:8px"></div>
+      <div class="warn" id="rtfWarn" style="margin-top:4px" hidden></div>
+      <div class="muted" style="margin-top:8px">Transcribed by MuScriptor in 5-second chunks and shown that many seconds behind. Pick a device under "Computer audio" to follow your speakers instead of a mic. Stop to finish the transcription (the last few seconds, plus a beat grid for the sheet music) and view it.</div>
     </div>
-    <div class="muted" id="audioHint" style="margin-top:8px">Detected with basic-pitch, a fraction of a second behind what you play, as a live preview. Pick a device under "Computer audio" to follow your speakers instead of a mic. Stop to get an accurate transcription you can play back.</div>
 
-    <div class="controls" id="midiControls" style="margin-top:10px" hidden>
-      <select id="midiPort"><option value="">No MIDI devices found</option></select>
-      <button id="midiRecord" class="primary" disabled>Start recording</button>
-      <span class="muted" id="midiStatus">Connect a MIDI controller and pick it above.</span>
+    <div id="midiControls" hidden>
+      <div class="controls" style="margin-top:10px">
+        <select id="midiPort"><option value="">No MIDI inputs found</option></select>
+        <button id="midiRefresh" title="Look for MIDI inputs again">↻</button>
+        <button id="midiRecord" class="primary" disabled>Start recording</button>
+        <span class="muted" id="midiStatus">Connect a MIDI controller and pick it above.</span>
+      </div>
+      <div class="muted" style="margin-top:8px">Chords show instantly, sustain pedal included. Stop to save exactly what you played as a MIDI file.</div>
     </div>
-    <div class="muted" id="midiHint" style="margin-top:8px" hidden>Plays live as you go. Stop to turn what you played into a MIDI file you can view and play back.</div>
   </div>
   <div id="error"></div>
+
+  <div class="panel">
+    <div class="roll-head">
+      <strong>Piano roll</strong>
+      <div id="legend"></div>
+      <label class="muted" style="margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="follow" checked> Follow playhead
+      </label>
+    </div>
+    <canvas id="roll"></canvas>
+    <div class="muted" style="margin-top:6px">Scroll to move, Ctrl+scroll to zoom, click to jump there.</div>
+  </div>
 
   <div class="panel display">
     <div>
@@ -137,9 +183,23 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmt = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
+const postJSON = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+
+// ================================================================ settings
+const settings = {
+  get size() { return $("modelSize").value; },
+  get delay() { return Math.max(3, Number($("delay").value) || 8); },
+};
+$("modelSize").value = localStorage.getItem("modelSize") || "small";
+$("delay").value = localStorage.getItem("delay") || 8;
+$("modelSize").onchange = () => localStorage.setItem("modelSize", $("modelSize").value);
+$("delay").onchange = () => localStorage.setItem("delay", settings.delay);
+fetch("/api/config").then(r => r.json()).then(c => {
+  $("deviceInfo").textContent = c.gpu ? `· GPU: ${c.gpu}` : "· CPU only (use small)";
+}).catch(() => {});
 
 // ================================================================ chord display
 const STEPS = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
@@ -192,7 +252,6 @@ function staffSVG(notes, ghost = []) {
   s += `<line x1="400" x2="400" y1="62" y2="206" stroke="${ink}" stroke-width="1"/>`;
   s += `<text x="26" y="111" font-size="56" font-family='${css("--music")}' fill="${ink}">𝄞</text>`;
   s += `<text x="28" y="205" font-size="56" font-family='${css("--music")}' fill="${ink}">𝄢</text>`;
-
   if (ghost.length) s += chordGlyphsSVG(ghost, 0.3);   // dimmed, drawn first so it sits behind
   s += chordGlyphsSVG(notes, 1);
   return s;
@@ -229,9 +288,7 @@ function showChord(c, updateKeys = true) {
   }
   if (updateKeys) setKeys(c ? c.notes.map(n => n.midi) : []);
 }
-function resetGhost() {
-  ghostNotes = []; lastNotes = [];
-}
+function resetGhost() { ghostNotes = []; lastNotes = []; }
 $("onionSkin").onchange = e => {
   onionSkin = e.target.checked;
   $("staff").innerHTML = staffSVG(lastNotes, onionSkin ? ghostNotes : []);
@@ -244,6 +301,205 @@ function setKeys(midis) {
 }
 showChord(null);
 
+// ================================================================ piano roll
+// Notes live in per-instrument arrays sorted by start. A frame draws only the visible
+// time window: binary search to the first note that could reach into it (start >=
+// view start - the track's longest note), then walk until notes start past the right
+// edge. Nothing is redrawn unless something changed (notes, view, playhead).
+const PALETTE = ["#3b6fd6", "#e0663a", "#2f9e6e", "#b04fc9", "#d4a017", "#d64575", "#1fa2b8", "#7a5c3e", "#6a7f1f", "#5b5bd6", "#c2410c", "#0f766e"];
+class PianoRoll {
+  static colors = new Map();                  // instrument name -> colour
+  constructor(canvas) {
+    this.c = canvas; this.ctx = canvas.getContext("2d");
+    this.keyW = 46; this.axisH = 18;
+    this.pxPerSec = 80; this.viewStart = 0;
+    this.lo = 48; this.hi = 84;               // pitch range shown
+    this.tracks = new Map();                  // name -> {name, color, hidden, notes, sorted, maxDur}
+    this.open = new Set();                    // notes still sounding (drawn up to `now`)
+    this.playhead = 0; this.transcribedTo = null; this.now = null; this.duration = 0;
+    this.follow = true; this.seekable = false; this.onSeek = null; this.onLegend = null;
+    this.dirty = true;
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    this.resize();
+    this.bindInput();
+    const tick = () => { this.draw(); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  resize() {
+    const r = this.c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    this.w = r.width; this.h = r.height;
+    this.c.width = Math.round(r.width * dpr); this.c.height = Math.round(r.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.dirty = true;
+  }
+  clear() {
+    this.tracks.clear(); this.open.clear();
+    this.lo = 48; this.hi = 84; this.viewStart = 0; this.playhead = 0;
+    this.transcribedTo = null; this.now = null; this.duration = 0;
+    this.dirty = true; this.onLegend && this.onLegend();
+  }
+  track(name) {
+    let t = this.tracks.get(name);
+    if (!t) {
+      // An instrument keeps its colour for the page's lifetime, so the finished song
+      // (whose tracks may come in a different order) doesn't recolour the partial one.
+      if (!PianoRoll.colors.has(name)) PianoRoll.colors.set(name, PALETTE[PianoRoll.colors.size % PALETTE.length]);
+      t = { name, color: PianoRoll.colors.get(name), hidden: false, notes: [], sorted: true, maxDur: 0 };
+      this.tracks.set(name, t);
+      this.onLegend && this.onLegend();
+    }
+    return t;
+  }
+  addNote(trackName, note) {                  // note: {pitch, start, end, open?}
+    const t = this.track(trackName), last = t.notes[t.notes.length - 1];
+    if (last && note.start < last.start) t.sorted = false;
+    t.notes.push(note);
+    note._track = t;
+    if (note.open && note.end == null) this.open.add(note);
+    else t.maxDur = Math.max(t.maxDur, note.end - note.start);
+    this.fitPitch(note.pitch);
+    this.duration = Math.max(this.duration, note.end || note.start);
+    this.dirty = true;
+  }
+  noteChanged(note) {                         // after its end moved
+    if (note.end != null) { this.open.delete(note); note._track.maxDur = Math.max(note._track.maxDur, note.end - note.start); }
+    this.duration = Math.max(this.duration, note.end || note.start);
+    this.dirty = true;
+  }
+  removeTrackNotes(filter) {                  // drop notes matching filter (provisional ones)
+    for (const t of this.tracks.values()) t.notes = t.notes.filter(n => !filter(n));
+    this.dirty = true;
+  }
+  setSong(song) {
+    this.clear();
+    for (const tr of song.tracks) for (const n of tr.notes) this.addNote(tr.name, { pitch: n.pitch, start: n.start, end: n.end });
+    this.duration = song.duration;
+  }
+  fitPitch(p) {
+    if (p - 2 < this.lo) this.lo = Math.max(0, p - 2);
+    if (p + 2 > this.hi) this.hi = Math.min(127, p + 2);
+  }
+  set(props) { Object.assign(this, props); this.dirty = true; }
+  xOf(t) { return this.keyW + (t - this.viewStart) * this.pxPerSec; }
+  tOf(x) { return this.viewStart + (x - this.keyW) / this.pxPerSec; }
+  bindInput() {
+    let drag = null;
+    this.c.addEventListener("wheel", e => {
+      e.preventDefault();
+      if (e.ctrlKey) {                         // zoom around the pointer
+        const x = e.offsetX, t = this.tOf(x);
+        this.pxPerSec = Math.min(600, Math.max(8, this.pxPerSec * Math.exp(-e.deltaY * 0.002)));
+        this.viewStart = t - (x - this.keyW) / this.pxPerSec;
+      } else {
+        this.viewStart += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / this.pxPerSec;
+        this.setFollow(false);
+      }
+      this.viewStart = Math.max(-1, this.viewStart);
+      this.dirty = true;
+    }, { passive: false });
+    this.c.addEventListener("pointerdown", e => { drag = { x: e.clientX, start: this.viewStart, moved: false }; this.c.setPointerCapture(e.pointerId); });
+    this.c.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 4) drag.moved = true;
+      if (drag.moved) { this.viewStart = Math.max(-1, drag.start - dx / this.pxPerSec); this.setFollow(false); this.dirty = true; }
+    });
+    this.c.addEventListener("pointerup", e => {
+      if (drag && !drag.moved && this.seekable && this.onSeek && e.offsetX > this.keyW) this.onSeek(Math.max(0, this.tOf(e.offsetX)));
+      drag = null;
+    });
+  }
+  setFollow(on) { this.follow = on; $("follow").checked = on; }
+  draw() {
+    if (this.follow) {                        // keep the playhead a third of the way in
+      const vs = Math.max(-1, this.playhead - (this.w - this.keyW) * 0.33 / this.pxPerSec);
+      if (Math.abs(vs - this.viewStart) > 1e-3) { this.viewStart = vs; this.dirty = true; }
+    }
+    if (this.open.size && this.now != null) this.dirty = true;
+    if (!this.dirty) return;
+    this.dirty = false;
+    const ctx = this.ctx, W = this.w, H = this.h, kw = this.keyW, ah = this.axisH;
+    const rows = this.hi - this.lo + 1, rowH = (H - ah) / rows;
+    const yOf = p => (this.hi - p) * rowH;
+    const t0 = this.viewStart, t1 = this.tOf(W);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = css("--roll-bg"); ctx.fillRect(kw, 0, W - kw, H - ah);
+    for (let p = this.lo; p <= this.hi; p++) {           // black-key rows, C gridlines
+      if (isBlack(p)) { ctx.fillStyle = css("--roll-black"); ctx.fillRect(kw, yOf(p), W - kw, rowH); }
+      if (p % 12 === 0) { ctx.fillStyle = css("--roll-c"); ctx.fillRect(kw, yOf(p) + rowH - 1, W - kw, 1); }
+    }
+    const step = this.pxPerSec > 120 ? 1 : this.pxPerSec > 40 ? 2 : this.pxPerSec > 15 ? 5 : 10;
+    ctx.fillStyle = css("--roll-grid");                  // time grid + axis labels
+    ctx.font = "10px system-ui, sans-serif"; ctx.textAlign = "center";
+    for (let s = Math.ceil(t0 / step) * step; s <= t1; s += step) {
+      const x = this.xOf(s);
+      ctx.fillStyle = css("--roll-grid"); ctx.fillRect(x, 0, 1, H - ah);
+      ctx.fillStyle = css("--muted"); ctx.fillText(fmt(s), x, H - 5);
+    }
+    if (this.transcribedTo != null) {                    // not yet transcribed: shaded
+      const x = Math.max(kw, this.xOf(this.transcribedTo));
+      const until = this.now != null ? Math.min(W, this.xOf(this.now)) : W;
+      if (until > x) { ctx.fillStyle = "rgba(128,128,128,0.13)"; ctx.fillRect(x, 0, until - x, H - ah); }
+    }
+    const nowT = this.now;
+    for (const t of this.tracks.values()) {               // notes
+      if (t.hidden) continue;
+      if (!t.sorted) { t.notes.sort((a, b) => a.start - b.start); t.sorted = true; }
+      const ns = t.notes, from = t0 - t.maxDur;
+      let lo = 0, hi = ns.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (ns[mid].start < from) lo = mid + 1; else hi = mid; }
+      ctx.fillStyle = t.color;
+      for (let i = lo; i < ns.length && ns[i].start <= t1; i++) {
+        const n = ns[i];
+        if (n.end != null && n.end < t0) continue;
+        const end = n.end != null ? n.end : (nowT != null ? nowT : n.start + 0.1);
+        const x = this.xOf(n.start), w = Math.max(2, (end - n.start) * this.pxPerSec - 1);
+        ctx.globalAlpha = n.provisional ? 0.45 : 0.9;
+        ctx.fillRect(x, yOf(n.pitch) + 1, w, Math.max(1, rowH - 2));
+      }
+      for (const n of this.open) {                          // still sounding (live MIDI)
+        if (n._track !== t || nowT == null) continue;
+        const x = this.xOf(n.start), w = Math.max(2, (nowT - n.start) * this.pxPerSec);
+        ctx.globalAlpha = 0.9; ctx.fillRect(x, yOf(n.pitch) + 1, w, Math.max(1, rowH - 2));
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (this.transcribedTo != null) {                    // "transcribed up to here"
+      const x = this.xOf(this.transcribedTo);
+      if (x >= kw && x <= W) {
+        ctx.strokeStyle = css("--muted"); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H - ah); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = css("--muted"); ctx.textAlign = "left"; ctx.fillText("transcribed", x + 4, 11);
+      }
+    }
+    const px = this.xOf(this.playhead);                  // playhead
+    if (px >= kw && px <= W) { ctx.fillStyle = css("--accent"); ctx.fillRect(px - 1, 0, 2, H - ah); }
+    ctx.fillStyle = css("--panel"); ctx.fillRect(0, 0, kw, H);           // keyboard column
+    for (let p = this.lo; p <= this.hi; p++) {
+      const y = yOf(p);
+      ctx.fillStyle = isBlack(p) ? css("--black-key") : css("--white-key");
+      ctx.fillRect(isBlack(p) ? 0 : 0, y, isBlack(p) ? kw * 0.6 : kw - 2, rowH - (isBlack(p) ? 0 : 0.5));
+      if (p % 12 === 0 && rowH >= 6) {
+        ctx.fillStyle = css("--muted"); ctx.textAlign = "right"; ctx.font = `${Math.min(10, rowH + 2)}px system-ui, sans-serif`;
+        ctx.fillText(`C${p / 12 - 1}`, kw - 4, y + rowH - 1);
+      }
+    }
+    ctx.fillStyle = css("--border"); ctx.fillRect(kw - 1, 0, 1, H - ah);
+  }
+}
+const roll = new PianoRoll($("roll"));
+$("follow").onchange = e => { roll.setFollow(e.target.checked); roll.dirty = true; };
+roll.onLegend = () => {
+  const lg = $("legend"); lg.innerHTML = "";
+  for (const t of roll.tracks.values()) {
+    const el = document.createElement("span");
+    el.className = "legend-item" + (t.hidden ? " off" : "");
+    el.innerHTML = `<i style="background:${t.color}"></i>${t.name}`;
+    el.title = "Click to hide/show";
+    el.onclick = () => { t.hidden = !t.hidden; el.classList.toggle("off", t.hidden); roll.dirty = true; };
+    lg.appendChild(el);
+  }
+};
+
 // ================================================================ tabs
 let mode = "midi";
 $("tabMidi").onclick = () => setMode("midi");
@@ -255,16 +511,16 @@ function setMode(m) {
   $("midiPanel").hidden = m !== "midi";
   $("livePanel").hidden = m !== "live";
   $("error").textContent = "";
-  $("stripTitle").textContent = m === "midi" ? "Chords in this song" : "Recent chords";
+  $("stripTitle").textContent = m === "midi" ? "Chords in this song" : "Chords";
   $("stripHint").textContent = m === "midi" ? "Click a chord to jump to it." : "Newest on the right.";
   resetGhost();
-  if (m === "live") { stopPlayback(); loadDevices(); loadMidiPorts(); $("strip").innerHTML = ""; showChord(null); }
-  else { stopListening(); stopMidiRecording(); renderSongStrip(); showChord(null); }
+  if (m === "live") { stopPlayback(); loadDevices(); loadMidiPorts(); $("strip").innerHTML = ""; showChord(null); roll.clear(); roll.seekable = false; }
+  else { stopListening(); stopMidiRecording(); if (song) { roll.setSong(song); roll.seekable = true; } else roll.clear(); renderSongStrip(); showChord(null); }
 }
 
-function toUpload(song) { setMode("midi"); loadSong(song); setOriginalAudio(null); }
+function toUpload(s) { setMode("midi"); loadSong(s); setOriginalAudio(null); }
 
-// ================================================================ MIDI mode: sound
+// ================================================================ playback
 const out = new Tone.Volume(-8).toDestination();
 let piano = null, pianoReady = false;
 const synth = new Tone.PolySynth(Tone.Synth, { envelope: { attack: 0.005, decay: 0.3, sustain: 0.3, release: 0.6 } }).connect(out);
@@ -295,11 +551,13 @@ function playNote(track, n, time) {
 }
 function releaseAll() { if (pianoReady) piano.releaseAll(); synth.releaseAll(); }
 
-// ================================================================ MIDI mode: file + transport
-let song = null, parts = [], curIdx = -2;
+// ================================================================ Upload: files
+// `song` is the song on screen. While an audio file is transcribing it's partial
+// (song.partial): notes arrive chunk by chunk and only the original audio can play.
+let song = null, parts = [], curIdx = -2, uploadAbort = null;
 const drop = $("drop");
 drop.onclick = () => $("file").click();
-$("file").onchange = e => e.target.files[0] && upload(e.target.files[0]);
+$("file").onchange = e => { e.target.files[0] && upload(e.target.files[0]); e.target.value = ""; };
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]); };
@@ -308,6 +566,8 @@ const AUDIO_EXT_RE = /\.(wav|wave|flac|ogg|mp3|m4a|aac)$/i;
 
 async function upload(file) {
   $("error").textContent = "";
+  if (uploadAbort) uploadAbort.abort();
+  if (AUDIO_EXT_RE.test(file.name)) return transcribeFile(file);
   $("midiMeta").textContent = "Reading chords…";
   const fd = new FormData(); fd.append("file", file);
   try {
@@ -315,11 +575,99 @@ async function upload(file) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Upload failed.");
     loadSong(data);
-    setOriginalAudio(AUDIO_EXT_RE.test(file.name) ? file : null);
+    setOriginalAudio(null);
   } catch (e) { $("error").textContent = e.message; $("midiMeta").textContent = "No file loaded."; }
 }
 
-function loadSong(data) {
+function setProgress(frac, text) {
+  $("progressRow").hidden = frac == null;
+  if (frac != null) $("progressBar").style.width = `${Math.round(frac * 100)}%`;
+  if (text != null) $("progressText").textContent = text;
+}
+
+// Audio files: MuScriptor streams notes back chunk by chunk (newline-delimited JSON).
+async function transcribeFile(file) {
+  unloadSong();
+  roll.clear(); roll.seekable = true; roll.set({ transcribedTo: 0 });
+  setOriginalAudio(file);
+  setPlaybackSrc("audio");
+  $("playTranscribed").disabled = true;
+  $("midiMeta").textContent = `${file.name} · transcribing…`;
+  setProgress(0, "Uploading…");
+  const fd = new FormData(); fd.append("file", file); fd.append("size", settings.size);
+  const ctrl = new AbortController(); uploadAbort = ctrl;
+  const partial = { filename: file.name, duration: 0, tracks: [], chords: [], partial: true };
+  const byName = new Map(), provisional = [];
+  const trackFor = n => {
+    let tr = byName.get(n.instrument);
+    if (!tr) { tr = { name: n.instrument, is_drum: n.is_drum, notes: [] }; byName.set(n.instrument, tr); partial.tracks.push(tr); }
+    return tr;
+  };
+  try {
+    const res = await fetch("/api/transcribe", { method: "POST", body: fd, signal: ctrl.signal });
+    if (!res.ok) { const d = await res.json(); throw new Error(d.error || "Transcription failed."); }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "start") {
+          partial.duration = ev.duration; song = partial;
+          roll.set({ duration: ev.duration });
+          $("seek").max = ev.duration; $("seek").disabled = $("play").disabled = $("stop").disabled = false;
+          updateMidiView(0);
+        } else if (ev.type === "status") {
+          setProgress(Number($("progressBar").style.width.replace("%", "")) / 100 || 0, ev.text);
+        } else if (ev.type === "progress") {
+          roll.removeTrackNotes(n => n.provisional);           // last chunk's open notes
+          provisional.length = 0;
+          for (const tr of partial.tracks) tr.notes = tr.notes.filter(n => !n.provisional);
+          for (const n of ev.new) {
+            const note = { pitch: n.pitch, start: n.start, end: n.end, velocity: 100 };
+            trackFor(n).notes.push(note); roll.addNote(n.instrument, { ...note });
+          }
+          for (const n of ev.open) {                            // still sounding: drawn faded
+            const note = { pitch: n.pitch, start: n.start, end: n.end, velocity: 100, provisional: true };
+            trackFor(n).notes.push(note); roll.addNote(n.instrument, { ...note });
+          }
+          for (const tr of partial.tracks) tr.notes.sort((a, b) => a.start - b.start);
+          partial.chords = ev.chords;
+          roll.set({ transcribedTo: ev.transcribed_to });
+          renderSongStrip(); curIdx = -2; updateMidiView(currentTime());
+          if (ev.total) setProgress(ev.completed / ev.total, `Transcribing… ${ev.completed} of ${ev.total} chunks (${fmt(ev.transcribed_to)} of ${fmt(partial.duration)})`);
+        } else if (ev.type === "done") {
+          setProgress(null);
+          const t = currentTime();
+          loadSong(ev.song, { keepAudio: true });
+          $("playTranscribed").disabled = false;
+          setTime(t); updateMidiView(t);
+        } else if (ev.type === "error") {
+          throw new Error(ev.error);
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") { $("error").textContent = e.message; $("midiMeta").textContent = `${file.name} · transcription failed`; }
+    setProgress(null);
+  } finally { if (uploadAbort === ctrl) uploadAbort = null; }
+}
+
+function unloadSong() {
+  stopPlayback();
+  parts.forEach(p => p.dispose()); parts = [];
+  Tone.Transport.cancel();
+  song = null;
+  $("saveMidi").disabled = $("saveXml").disabled = true;
+  $("exportStatus").textContent = "";
+}
+
+function loadSong(data, opts = {}) {
   stopPlayback();
   parts.forEach(p => p.dispose());
   Tone.Transport.cancel();
@@ -329,7 +677,10 @@ function loadSong(data) {
   $("seek").max = song.duration; $("seek").disabled = $("play").disabled = $("stop").disabled = false;
   $("saveMidi").disabled = $("saveXml").disabled = false;
   $("exportStatus").textContent = "";
-  $("midiMeta").textContent = `${song.filename} · ${fmt(song.duration)} · ${song.chords.length} chord changes`;
+  const src = { muscriptor: "transcribed by MuScriptor", "midi-input": "recorded from MIDI input", "midi-file": "MIDI file" }[song.source] || "";
+  $("midiMeta").textContent = `${song.filename} · ${fmt(song.duration)} · ${song.chords.length} chord changes${src ? " · " + src : ""}`;
+  roll.setSong(song); roll.seekable = true; roll.set({ transcribedTo: null });
+  if (!opts.keepAudio) setPlaybackSrc("midi");
   curIdx = -2;
   renderSongStrip();
   updateMidiView(0);
@@ -348,11 +699,13 @@ function setOriginalAudio(file) {
   $("origAudio").removeAttribute("src");
   if (file) { originalAudioURL = URL.createObjectURL(file); $("origAudio").src = originalAudioURL; }
   $("playbackSrcRow").hidden = !file;
-  setPlaybackSrc("midi");
+  $("playTranscribed").disabled = false;
+  if (!file) setPlaybackSrc("midi");
 }
 
 async function setPlaybackSrc(s) {
   if (s === playbackSrc) return;
+  if (s === "midi" && song && song.partial) return;        // not transcribed yet
   const wasPlaying = isPlaying(), t = currentTime();
   Tone.Transport.pause(); releaseAll();
   $("origAudio").pause();
@@ -360,7 +713,7 @@ async function setPlaybackSrc(s) {
   $("playTranscribed").classList.toggle("on", s === "midi");
   $("playOriginal").classList.toggle("on", s === "audio");
   setTime(t);
-  updateMidiView(t);
+  if (song) updateMidiView(t);
   if (wasPlaying) {
     if (s === "audio") { $("origAudio").play(); } else { await Tone.start(); Tone.Transport.start("+0.05"); }
     $("play").textContent = "Pause";
@@ -371,6 +724,7 @@ $("playOriginal").onclick = () => setPlaybackSrc("audio");
 
 $("play").onclick = async () => {
   if (!song) return;
+  roll.setFollow(true);
   if (playbackSrc === "audio") {
     if (isPlaying()) { $("origAudio").pause(); $("play").textContent = "Play"; }
     else { if (currentTime() >= song.duration) $("origAudio").currentTime = 0; $("origAudio").play(); $("play").textContent = "Pause"; }
@@ -387,12 +741,13 @@ function stopPlayback() {
   $("play").textContent = "Play";
   if (song) updateMidiView(0);
 }
-$("seek").oninput = e => { releaseAll(); setTime(Number(e.target.value)); updateMidiView(Number(e.target.value)); };
-function seekTo(t) { releaseAll(); setTime(t); updateMidiView(t); }
+$("seek").oninput = e => seekTo(Number(e.target.value));
+function seekTo(t) { releaseAll(); setTime(t); roll.setFollow(true); updateMidiView(t); }
+roll.onSeek = t => { if (mode === "midi" && song) seekTo(Math.min(t, song.duration)); };
 
 // ---- export ----
 async function downloadExport(btn, url, suffix) {
-  if (!song) return;
+  if (!song || song.partial) return;
   $("error").textContent = "";
   $("exportStatus").textContent = "";
   const label = btn.textContent;
@@ -400,7 +755,7 @@ async function downloadExport(btn, url, suffix) {
   btn.textContent = "Saving…";
   $("saveMidi").disabled = $("saveXml").disabled = true;
   try {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filename: song.filename, tracks: song.tracks, midi: song.midi }) });
+    const res = await postJSON(url, { filename: song.filename, tracks: song.tracks, midi: song.midi, edited: !!song.edited });
     if (!res.ok) { const data = await res.json(); throw new Error(data.error || "Export failed."); }
     const key = res.headers.get("X-Detected-Key");
     if (key) $("exportStatus").textContent = `Key: ${key}`;
@@ -417,33 +772,40 @@ async function downloadExport(btn, url, suffix) {
   finally {
     btn.classList.remove("busy");
     btn.textContent = label;
-    $("saveMidi").disabled = $("saveXml").disabled = !song;
+    $("saveMidi").disabled = $("saveXml").disabled = !song || !!song.partial;
   }
 }
 $("saveMidi").onclick = () => downloadExport($("saveMidi"), "/api/export/midi", ".mid");
 $("saveXml").onclick = () => downloadExport($("saveXml"), "/api/export/musicxml", ".musicxml");
 
-function chordAt(t) {                     // binary search: last chord starting at or before t
-  const cs = song.chords; let lo = 0, hi = cs.length - 1, ans = -1;
-  while (lo <= hi) { const mid = (lo + hi) >> 1; if (cs[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
-  return ans >= 0 && t < cs[ans].end ? ans : -1;
+// ---- chords + keys at a time ----
+function chordIndexAt(chords, t) {          // binary search: last chord starting at or before t
+  let lo = 0, hi = chords.length - 1, ans = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (chords[mid].start <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans >= 0 && t < chords[ans].end ? ans : -1;
 }
 
-function renderSongStrip() {
+function renderStrip(chords, clickable) {
   const strip = $("strip"); strip.innerHTML = "";
-  if (!song || mode !== "midi") return;
-  song.chords.forEach((c, i) => {
+  chords.forEach((c, i) => {
     const el = document.createElement("div");
     el.className = "chip"; el.dataset.i = i;
     el.innerHTML = `<b>${pretty(c.name || "·")}</b><small>${fmt(c.start)}</small>`;
-    el.onclick = () => seekTo(c.start + 0.001);
+    if (clickable) el.onclick = () => seekTo(c.start + 0.001);
     strip.appendChild(el);
   });
 }
+function renderSongStrip() { if (song && mode === "midi") renderStrip(song.chords, true); else if (mode === "midi") $("strip").innerHTML = ""; }
+function highlightChip(i) {
+  const strip = $("strip");
+  strip.querySelectorAll(".chip.now").forEach(el => el.classList.remove("now"));
+  const chip = strip.querySelector(`.chip[data-i="${i}"]`);
+  if (chip) { chip.classList.add("now"); strip.scrollLeft = chip.offsetLeft - strip.clientWidth / 2 + chip.clientWidth / 2; }
+}
 
-function soundingAt(t) {                  // exact notes sounding now (keyboard), drums excluded
+function soundingAt(tracks, t) {            // exact notes sounding now (keyboard), drums excluded
   const on = new Set();
-  for (const tr of song.tracks) {
+  for (const tr of tracks) {
     if (tr.is_drum) continue;
     for (const n of tr.notes) { if (n.start > t) break; if (n.end > t) on.add(n.pitch); }
   }
@@ -453,28 +815,55 @@ function soundingAt(t) {                  // exact notes sounding now (keyboard)
 function updateMidiView(t) {
   $("time").textContent = `${fmt(t)} / ${fmt(song.duration)}`;
   $("seek").value = t;
-  setKeys(soundingAt(t));
-  const i = chordAt(t);
+  roll.set({ playhead: t });
+  setKeys(soundingAt(song.tracks, t));
+  const i = chordIndexAt(song.chords, t);
   if (i === curIdx) return;
   curIdx = i;
   showChord(i >= 0 ? song.chords[i] : null, false);
-  const strip = $("strip");
-  strip.querySelectorAll(".chip.now").forEach(el => el.classList.remove("now"));
-  const chip = strip.querySelector(`.chip[data-i="${i}"]`);
-  if (chip) { chip.classList.add("now"); strip.scrollLeft = chip.offsetLeft - strip.clientWidth / 2 + chip.clientWidth / 2; }
+  highlightChip(i);
 }
 
+// ================================================================ main loop
 (function loop() {
   if (mode === "midi" && song && isPlaying()) {
     const t = currentTime();
     updateMidiView(t);
     if (t > song.duration + 0.5) stopPlayback();
+  } else if (mode === "live" && liveSrc === "audio" && listening) {
+    updateLiveAudioView();
+  } else if (mode === "live" && liveSrc === "midi") {
+    roll.set({ now: midiClock(), playhead: midiClock() });
   }
   requestAnimationFrame(loop);
 })();
 
-// ================================================================ live mode
+// ================================================================ Live: audio
+// The server transcribes in 5 s chunks; the view runs `delay` seconds behind the
+// audio clock so it shows notes that are already transcribed.
 let listening = false, devicesLoaded = false;
+let live = null;     // {tracks, byName, chords, transcribedTo, clockT, clockAt, curIdx}
+function resetLive() {
+  live = { tracks: [], byName: new Map(), chords: [], transcribedTo: 0, clockT: 0, clockAt: performance.now(), curIdx: -2 };
+  roll.clear(); roll.set({ transcribedTo: 0, now: 0, playhead: 0 }); roll.setFollow(true);
+  $("strip").innerHTML = ""; showChord(null);
+  $("rtfInfo").textContent = ""; $("rtfWarn").hidden = true;
+}
+function audioClock() {      // seconds of audio captured so far, interpolated between level events
+  if (!live) return 0;
+  return live.clockT + Math.min(0.5, (performance.now() - live.clockAt) / 1000);
+}
+function updateLiveAudioView() {
+  const now = audioClock(), t = now - settings.delay;
+  roll.set({ now, playhead: t });
+  const on = soundingAt(live.tracks, t);
+  setKeys(on);
+  const i = chordIndexAt(live.chords, t);
+  if (i !== live.curIdx) { live.curIdx = i; showChord(i >= 0 ? live.chords[i] : null, false); highlightChip(i); }
+  const behind = t > live.transcribedTo + 0.25;
+  $("liveStatus").textContent = behind ? `Listening · waiting for the transcription to catch up` : `Listening · showing ${fmt(t)} (${settings.delay}s behind)`;
+}
+
 async function loadDevices() {
   if (devicesLoaded) return;
   try {
@@ -494,65 +883,100 @@ async function loadDevices() {
   } catch (e) { $("error").textContent = e.message || "Couldn't list audio devices."; }
 }
 
-async function stopListening() {    // quick abort, no transcription - device change / tab switch / source switch
-  if (!listening) return;
-  listening = false;
-  $("listen").textContent = "Start recording";
-  $("level").style.width = "0";
-  try { await fetch("/api/live/stop", { method: "POST" }); } catch (e) { /* best-effort */ }
+function setListeningUI(on) {
+  listening = on;
+  $("listen").textContent = on ? "Stop & transcribe" : "Start recording";
+  $("cancelListen").hidden = !on;
+  $("delay").disabled = on;
+  if (!on) $("level").style.width = "0";
 }
+
+async function stopListening() {    // abort, no transcription - device/tab/source switch, Discard
+  if (!listening) return;
+  setListeningUI(false);
+  $("liveStatus").textContent = "Not listening.";
+  try { await postJSON("/api/live/stop"); } catch (e) { /* best-effort */ }
+}
+$("cancelListen").onclick = stopListening;
 
 $("listen").onclick = async () => {
   $("error").textContent = "";
   $("listen").disabled = true;
   try {
     if (listening) {
-      listening = false;
-      $("listen").textContent = "Start recording";
-      $("level").style.width = "0";
-      $("liveStatus").textContent = "Transcribing…";
-      const res = await fetch("/api/live/finish", { method: "POST" });
+      setListeningUI(false);
+      $("liveStatus").textContent = "Finishing the transcription…";
+      $("listen").classList.add("busy");
+      const res = await postJSON("/api/live/finish");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+      $("liveStatus").textContent = "Not listening.";
       toUpload(data);
     } else {
-      const res = await fetch("/api/live/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device: $("device").value }) });
+      resetLive();
+      $("liveStatus").textContent = `Loading the ${settings.size} model…`;
+      $("listen").classList.add("busy");
+      const res = await postJSON("/api/live/start", { device: $("device").value, size: settings.size });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      listening = true;
-      $("listen").textContent = "Stop & view as MIDI";
+      live.clockT = 0; live.clockAt = performance.now();
+      setListeningUI(true);
     }
-  } catch (e) { $("error").textContent = e.message; }
+  } catch (e) { $("error").textContent = e.message; $("liveStatus").textContent = "Not listening."; setListeningUI(false); }
+  $("listen").classList.remove("busy");
   $("listen").disabled = false;
 };
 
-// Switching devices needs a fresh model load anyway, so just stop - the user
-// picks the device they want and clicks "Start recording" again.
+// Switching devices: just stop - pick the device and start again.
 $("device").onchange = () => stopListening();
 
+function onLiveNotes(ev) {
+  const trackFor = n => {
+    let tr = live.byName.get(n.instrument);
+    if (!tr) { tr = { name: n.instrument, is_drum: n.is_drum, notes: [] }; live.byName.set(n.instrument, tr); live.tracks.push(tr); }
+    return tr;
+  };
+  roll.removeTrackNotes(n => n.provisional);          // last chunk's still-sounding notes
+  for (const tr of live.tracks) tr.notes = tr.notes.filter(n => !n.provisional);
+  for (const n of ev.new) {                           // completed notes
+    const note = { pitch: n.pitch, start: n.start, end: n.end };
+    trackFor(n).notes.push(note); roll.addNote(n.instrument, { ...note });
+  }
+  for (const n of ev.open) {                          // still sounding: drawn faded up to the transcribed point
+    const note = { pitch: n.pitch, start: n.start, end: n.end, provisional: true };
+    trackFor(n).notes.push(note); roll.addNote(n.instrument, { ...note });
+  }
+  for (const tr of live.tracks) tr.notes.sort((a, b) => a.start - b.start);
+  live.chords = ev.chords; live.transcribedTo = ev.transcribed_to; live.curIdx = -2;
+  roll.set({ transcribedTo: ev.transcribed_to });
+  renderStrip(live.chords, false);
+  $("rtfInfo").textContent = `Transcription speed ${ev.rtf}× real time (last chunk)` + (ev.dropouts ? ` · ${ev.dropouts} audio dropouts` : "");
+  $("rtfWarn").hidden = !ev.slow;
+  if (ev.slow) $("rtfWarn").textContent = `Transcribing slower than real time (${ev.rtf}×), so the delay will keep growing. Use the small model${$("deviceInfo").textContent.includes("GPU") ? "" : " or a GPU"}.`;
+}
+
+// ================================================================ server events (SSE)
 const events = new EventSource("/api/live/stream");
 events.onmessage = e => {
   const ev = JSON.parse(e.data);
-  if (ev.type === "status") $("liveStatus").textContent = ev.text;
-  else if (ev.type === "level") $("level").style.width = Math.max(0, Math.min(100, (ev.db + 60) / 60 * 100)) + "%";
-  else if (ev.type === "chord" && mode === "live" && liveSrc === "audio") {
-    if (!ev.pitches.length) { setKeys([]); return; }        // silence: keep the last chord, clear the keys
-    if (ev.same_name) { setKeys(ev.pitches); return; }      // same chord / part of it: only the keys change
-    showChord(ev);
-    {
-      const strip = $("strip");
-      strip.querySelectorAll(".chip.now").forEach(el => el.classList.remove("now"));
-      const el = document.createElement("div");
-      el.className = "chip now";
-      el.innerHTML = `<b>${pretty(ev.name)}</b><small>${ev.time.toFixed(1)}s</small>`;
-      strip.appendChild(el);
-      while (strip.children.length > 40) strip.firstChild.remove();
-      strip.scrollLeft = strip.scrollWidth;
-    }
+  if (ev.type === "status" && liveSrc === "audio" && !listening) { /* idle */ }
+  if (ev.type === "level") {
+    $("level").style.width = Math.max(0, Math.min(100, (ev.db + 60) / 60 * 100)) + "%";
+    if (live) { live.clockT = ev.t; live.clockAt = performance.now(); }
+  } else if (ev.type === "live_notes" && live && listening) {
+    onLiveNotes(ev);
+  } else if (ev.type === "status" && listening && ev.text.startsWith("Transcription failed")) {
+    $("error").textContent = ev.text;
+  } else if (ev.type === "midi_note") {
+    onMidiNote(ev);
+  } else if (ev.type === "chord" && mode === "live" && liveSrc === "midi") {
+    onMidiChord(ev);
+  } else if (ev.type === "midi_status") {
+    $("midiStatus").textContent = ev.text;
   }
 };
 
-// ================================================================ live mode: source toggle
+// ================================================================ Live: source toggle
 let liveSrc = "audio";
 $("srcAudio").onclick = () => setLiveSrc("audio");
 $("srcMidi").onclick = () => setLiveSrc("midi");
@@ -563,128 +987,100 @@ function setLiveSrc(s) {
   $("srcAudio").classList.toggle("on", s === "audio");
   $("srcMidi").classList.toggle("on", s === "midi");
   $("audioControls").hidden = s !== "audio";
-  $("audioHint").hidden = s !== "audio";
   $("midiControls").hidden = s !== "midi";
-  $("midiHint").hidden = s !== "midi";
   $("error").textContent = "";
-  resetGhost();
-  showChord(null);
+  resetGhost(); showChord(null); roll.clear(); $("strip").innerHTML = "";
+  if (s === "midi") { midiReset(); loadMidiPorts(); }
 }
 
-// ================================================================ live mode: MIDI controller (Web MIDI API)
-let midiAccess = null, midiInput = null, midiRecording = false;
-let midiHeld = new Set(), midiNotes = [], midiStartTime = 0;
-let midiShownName = null, midiShownPcs = null;
+// ================================================================ Live: MIDI input (server side, mido + rtmidi)
+// The server sends each note on/off with its time since recording started (or since the
+// port was opened). midiOffset maps the page clock onto that timeline.
+let midiRecording = false, midiOffset = 0, midiOpenNotes = new Map(), midiTrackName = "MIDI input";
+function midiClock() { return performance.now() / 1000 + midiOffset; }
+function midiReset() {
+  midiOpenNotes.clear(); roll.clear(); roll.setFollow(true);
+  midiOffset = -performance.now() / 1000;
+  $("strip").innerHTML = "";
+}
 
 async function loadMidiPorts() {
-  if (midiAccess) { refreshMidiPorts(); return; }
-  if (!navigator.requestMIDIAccess) {
-    $("midiStatus").textContent = "Web MIDI isn't supported in this browser - try Chrome or Edge.";
-    return;
-  }
   try {
-    midiAccess = await navigator.requestMIDIAccess();
-    midiAccess.onstatechange = refreshMidiPorts;
-    refreshMidiPorts();
-  } catch (e) { $("midiStatus").textContent = "Couldn't access MIDI devices: " + e.message; }
+    const res = await fetch("/api/midi/ports"); const list = await res.json();
+    if (!res.ok) throw new Error(list.error);
+    const sel = $("midiPort"), prev = sel.value;
+    sel.innerHTML = "";
+    if (!list.length) {
+      sel.innerHTML = '<option value="">No MIDI inputs found</option>';
+      $("midiRecord").disabled = true;
+      $("midiStatus").textContent = "Connect a MIDI controller and click ↻.";
+      return;
+    }
+    list.forEach(name => { const o = document.createElement("option"); o.value = name; o.textContent = name; sel.appendChild(o); });
+    if (list.includes(prev)) sel.value = prev;
+    $("midiRecord").disabled = false;
+    await openMidiPort();
+  } catch (e) { $("midiStatus").textContent = e.message || "Couldn't list MIDI inputs."; }
 }
-
-function refreshMidiPorts() {
-  const sel = $("midiPort"), prev = sel.value;
-  const inputs = [...midiAccess.inputs.values()];
-  sel.innerHTML = "";
-  if (!inputs.length) {
-    sel.innerHTML = '<option value="">No MIDI devices found</option>';
-    $("midiRecord").disabled = true;
-    $("midiStatus").textContent = "Connect a MIDI controller and pick it above.";
-    attachMidiInput(null);
-    return;
-  }
-  inputs.forEach(inp => { const o = document.createElement("option"); o.value = inp.id; o.textContent = inp.name; sel.appendChild(o); });
-  if (inputs.some(i => i.id === prev)) sel.value = prev;
-  $("midiRecord").disabled = false;
-  $("midiStatus").textContent = "Ready.";
-  attachMidiInput(midiAccess.inputs.get(sel.value));
+async function openMidiPort() {
+  const res = await postJSON("/api/midi/open", { port: $("midiPort").value });
+  if (!res.ok) { const d = await res.json(); $("error").textContent = d.error; }
 }
+$("midiPort").onchange = () => { stopMidiRecording(); openMidiPort(); };
+$("midiRefresh").onclick = loadMidiPorts;
 
-$("midiPort").onchange = () => attachMidiInput(midiAccess && midiAccess.inputs.get($("midiPort").value));
-
-function attachMidiInput(input) {
-  if (midiInput) midiInput.onmidimessage = null;
-  midiInput = input || null;
-  if (midiInput) midiInput.onmidimessage = onMidiMessage;
-}
-
-function onMidiMessage(e) {
-  const [status, data1, data2] = e.data;
-  const cmd = status & 0xf0;
-  const isOn = cmd === 0x90 && data2 > 0, isOff = cmd === 0x80 || (cmd === 0x90 && data2 === 0);
-  if (!isOn && !isOff) return;
-  const pitch = data1, t = (performance.now() - midiStartTime) / 1000;
-  if (isOn) {
-    midiHeld.add(pitch);
-    if (midiRecording) midiNotes.push({ pitch, start: t, end: null, velocity: data2 });
+function onMidiNote(ev) {
+  if (mode !== "live" || liveSrc !== "midi") return;
+  midiOffset = ev.t - performance.now() / 1000;
+  if (ev.on) {
+    const note = { pitch: ev.pitch, start: ev.t, end: null, open: true };
+    midiOpenNotes.set(ev.pitch, note);
+    roll.addNote(midiTrackName, note);
   } else {
-    midiHeld.delete(pitch);
-    if (midiRecording) {
-      for (let i = midiNotes.length - 1; i >= 0; i--) {
-        if (midiNotes[i].pitch === pitch && midiNotes[i].end === null) { midiNotes[i].end = Math.max(t, midiNotes[i].start + 0.05); break; }
-      }
-    }
+    const note = midiOpenNotes.get(ev.pitch);
+    if (note) { note.end = Math.max(ev.t, note.start + 0.02); midiOpenNotes.delete(ev.pitch); roll.noteChanged(note); }
   }
-  updateMidiChordDisplay(t);
+}
+let midiChordIdx = 0;
+function onMidiChord(ev) {
+  if (!ev.pitches.length) { setKeys([]); return; }        // silence: keep the last chord, clear the keys
+  if (ev.same_name) { setKeys(ev.pitches); return; }      // same chord / part of it: only the keys change
+  showChord(ev);
+  const strip = $("strip");
+  strip.querySelectorAll(".chip.now").forEach(el => el.classList.remove("now"));
+  const el = document.createElement("div");
+  el.className = "chip now";
+  el.innerHTML = `<b>${pretty(ev.name)}</b><small>${fmt(ev.time)}</small>`;
+  strip.appendChild(el);
+  while (strip.children.length > 60) strip.firstChild.remove();
+  strip.scrollLeft = strip.scrollWidth;
 }
 
-async function updateMidiChordDisplay(t) {
-  const pitches = [...midiHeld];
-  if (!pitches.length) { setKeys([]); return; }
-  try {
-    const res = await fetch("/api/describe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pitches }) });
-    const d = await res.json();
-    const pcs = new Set(pitches.map(p => p % 12));
-    // Same chord name, or only part of the last chord still held: keys only, like live audio.
-    const sameName = !!d.name && (d.name === midiShownName || [...pcs].every(p => midiShownPcs && midiShownPcs.has(p)));
-    if (sameName) { setKeys(pitches); return; }
-    midiShownName = d.name; midiShownPcs = pcs;
-    showChord(d);
-    if (mode === "live") {
-      const strip = $("strip");
-      strip.querySelectorAll(".chip.now").forEach(el => el.classList.remove("now"));
-      const el = document.createElement("div");
-      el.className = "chip now";
-      el.innerHTML = `<b>${pretty(d.name)}</b><small>${t.toFixed(1)}s</small>`;
-      strip.appendChild(el);
-      while (strip.children.length > 40) strip.firstChild.remove();
-      strip.scrollLeft = strip.scrollWidth;
-    }
-  } catch (e) { /* transient network hiccup - skip this update */ }
-}
-
-function stopMidiRecording() {
+async function stopMidiRecording() {   // abort without saving
   if (!midiRecording) return;
   midiRecording = false;
   $("midiRecord").textContent = "Start recording";
+  try { await postJSON("/api/midi/discard"); } catch (e) {}
 }
 
 $("midiRecord").onclick = async () => {
   $("error").textContent = "";
-  if (!midiRecording) {
-    midiNotes = [];
-    midiStartTime = performance.now();
-    midiRecording = true;
-    $("midiRecord").textContent = "Stop & view as MIDI";
-    return;
-  }
-  midiRecording = false;
   $("midiRecord").disabled = true;
-  $("midiRecord").textContent = "Start recording";
   try {
-    const notes = midiNotes.filter(n => n.end !== null && n.end > n.start);
-    if (!notes.length) throw new Error("No notes were recorded.");
-    const res = await fetch("/api/parse_notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notes, filename: "Live MIDI input" }) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    toUpload(data);
+    if (!midiRecording) {
+      const res = await postJSON("/api/midi/record");
+      if (!res.ok) throw new Error((await res.json()).error);
+      midiReset();
+      midiRecording = true;
+      $("midiRecord").textContent = "Stop & save";
+    } else {
+      midiRecording = false;
+      $("midiRecord").textContent = "Start recording";
+      const res = await postJSON("/api/midi/stop");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toUpload(data);
+    }
   } catch (e) { $("error").textContent = e.message; }
   $("midiRecord").disabled = false;
 };

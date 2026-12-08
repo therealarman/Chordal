@@ -70,3 +70,11 @@ python app.py
 ```
 
 Then open <http://127.0.0.1:5000>.
+
+
+### TO-DO
+
+- ~~Implement chord transcription for livi MIDI~~
+- ~~Switch from BasicPitch model to MuScriptor for audio-to-midi support~~
+- Swap from running in browswer to running as a local application / VST (or both)
+- Parse & analyze multiple instruments from MuScriptor seperately

@@ -1,4 +1,4 @@
-# Arman's Music Analyzer
+# Chordal, a music analyzer (WIP)
 
 A WIP tool to display chordal information for music (specifically solo piano compositions) either played live via a midi connection or recorded through computer audio and translated to midi.
 
